@@ -8,6 +8,8 @@ a solas o con alguien en el mismo teclado.
 En Windows, descarga `TacoTrouble.exe` desde
 [la última versión publicada](https://github.com/Leined18/1-game/releases/latest)
 y ábrelo con doble clic. No necesitas instalar Python ni ejecutar comandos.
+El ejecutable se distribuye sin firma digital; Windows puede advertir que el
+editor es desconocido. Descárgalo solo desde la página oficial del proyecto.
 
 ## Modos de juego
 
@@ -25,9 +27,10 @@ Controles:
 - En una partida: **Esc** para regresar al menú y **F11** para pantalla completa.
 - Entre oleadas: **A/D** o **flechas** para elegir una mejora y **Enter** para seguir.
 
-## Desarrollo
+## Ejecutar desde el código fuente
 
-Requiere Python 3.11 o posterior:
+Descarga el repositorio con **Code → Download ZIP** y extrae la carpeta, o clónalo
+con Git. Necesitas Python 3.11 o posterior:
 
 ```sh
 python -m pip install -r requirements.txt
@@ -52,26 +55,4 @@ python -m unittest discover -s tests
 - `assets/`: arte y audio del juego.
 
 Las versiones publicadas como etiquetas `v*` generan automáticamente un
-ejecutable de Windows en GitHub Actions.
-
-### Firma digital de Windows
-
-El flujo de publicación firma el ejecutable con Authenticode antes de crear la
-release. Para activarlo, el propietario del repositorio debe obtener un
-certificado de firma de código confiable que incluya una clave privada
-exportable y guardarlo como PFX. Añade estos secretos en
-**Settings → Secrets and variables → Actions**:
-
-- `WINDOWS_CERTIFICATE_BASE64`: el PFX codificado en Base64.
-- `WINDOWS_CERTIFICATE_PASSWORD`: la contraseña del PFX.
-
-En PowerShell, copia el PFX en Base64 al portapapeles con:
-
-```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes(".\publisher.pfx")) | Set-Clipboard
-```
-
-No subas el PFX ni su contraseña al repositorio. El flujo falla explícitamente
-si faltan los secretos o no puede verificar la firma. La firma identifica al
-editor, pero SmartScreen todavía puede mostrar avisos mientras el archivo
-construye reputación.
+ejecutable de Windows sin firma digital en GitHub Actions.
