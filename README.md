@@ -1,5 +1,11 @@
 # Taco Trouble
 
+## Descargar y jugar en Windows
+
+Descarga `TacoTrouble.exe` desde [la última versión publicada](https://github.com/Leined18/1-game/releases/latest) y ábrelo con doble clic. No necesitas instalar Python ni ejecutar comandos.
+
+El ejecutable se genera y se adjunta automáticamente al publicar una versión con una etiqueta que empiece por `v` (por ejemplo, `v1.0.0`).
+
 ## Requisitos Generales
 
 ### Python

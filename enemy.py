@@ -1,6 +1,6 @@
 import pygame
 import random
-import os
+from game_assets import asset_path
 
 # Dimensiones de la ventana
 ANCHO = 1000
@@ -14,13 +14,10 @@ H_FA2F2F = (250, 47, 47)
 VERDE = (0, 255, 0)
 AZUL = (0, 0, 255)
 
-# Directorio de assets
-ASSETS_DIR = "assets"
-
 class enemy(pygame.sprite.Sprite):
     def __init__(self):
         super().__init__()
-        self.image = pygame.image.load(os.path.join(ASSETS_DIR, "enemy1.png"))
+        self.image = pygame.image.load(asset_path("enemy1.png"))
         self.rect = self.image.get_rect()
         self.rect.x = random.randrange(ANCHO - self.rect.width)
         self.rect.y = random.randrange(250 - self.rect.height)
@@ -42,7 +39,7 @@ class enemy(pygame.sprite.Sprite):
 class enemy2(pygame.sprite.Sprite):
     def __init__(self):
         super().__init__()
-        self.image = pygame.image.load(os.path.join(ASSETS_DIR, "enemy2.png"))
+        self.image = pygame.image.load(asset_path("enemy2.png"))
         self.rect = self.image.get_rect()
         self.rect.x = random.randrange(ANCHO - self.rect.width)
         self.rect.y = random.randrange(250 - self.rect.height)

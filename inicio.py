@@ -3,9 +3,9 @@ import math
 from enemy import enemy
 from enemy import enemy2
 from fire import fire
+from game_assets import asset_path
 
-# Directorio de assets
-ASSETS_DIR = "assets"
+pygame.init()
 
 # colores
 NEGRO = (0,0,0)
@@ -32,7 +32,7 @@ class Player(pygame.sprite.Sprite):
     def __init__(self, player_number):
         super().__init__()
         # Cargamos la imagen
-        self.image = pygame.image.load(ASSETS_DIR + "/nave_espacial.png")
+        self.image = pygame.image.load(asset_path("nave_espacial.png"))
         # Seleccionamos el rectángulo del sprite
         self.rect = self.image.get_rect()
         # Centramos rectángulo según el número de jugador
@@ -133,24 +133,20 @@ class Player(pygame.sprite.Sprite):
         if self.is_dead and pygame.time.get_ticks() > self.recover_time:
             self.restore(1 if self.keys["left"] == pygame.K_a else 2)  # Restaurar jugador
 
-# clase de inicio de videojuego
-class inicio():
-    pygame.init()
-
 # sonidos de ambiente
-laser = pygame.mixer.Sound(ASSETS_DIR + '/disparo.wav')
-puntos = pygame.mixer.Sound(ASSETS_DIR + '/Puntos.wav')
-ambiente = pygame.mixer.Sound(ASSETS_DIR + "/ambiental.mp3")
+laser = pygame.mixer.Sound(asset_path("disparo.wav"))
+puntos = pygame.mixer.Sound(asset_path("Puntos.wav"))
+ambiente = pygame.mixer.Sound(asset_path("ambiental.mp3"))
 pygame.mixer_music.set_volume(0.2)
 ambiente.play()
-Muerte = pygame.mixer.Sound(ASSETS_DIR + '/Muerte.wav')
+Muerte = pygame.mixer.Sound(asset_path("Muerte.wav"))
 
 # dibujamos la screen de el jugador
 screen = pygame.display.set_mode((ANCHO, ALTO))
 pygame.display.set_caption('Taco Trouble')
 
 # fondo de videojuego
-fondo = pygame.transform.scale(pygame.image.load(ASSETS_DIR + "/space1.webp").convert(), (ANCHO, ALTO))
+fondo = pygame.transform.scale(pygame.image.load(asset_path("space1.webp")).convert(), (ANCHO, ALTO))
 
 # Establecemos FPS
 clock = pygame.time.Clock()
@@ -192,7 +188,6 @@ while ejecutando:
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             ejecutando = False
-            pygame.quit()
         elif event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE:
                 ejecutando = False
@@ -244,7 +239,7 @@ while ejecutando:
             groups["enemies"].add(enemigo2)
 
     if puntuacion > 1000:
-        ambiente = pygame.mixer.Sound(ASSETS_DIR + '/ambiental2.mp3')
+        ambiente = pygame.mixer.Sound(asset_path("ambiental2.mp3"))
         ambiente.play()
 
     # Dibujando sprites en screen
@@ -254,4 +249,5 @@ while ejecutando:
     groups["bullets"].draw(screen)
     pygame.display.flip()
 
+pygame.quit()
 

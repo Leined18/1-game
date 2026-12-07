@@ -1,9 +1,5 @@
-from typing import Any
 import pygame
-import os
-
-# Directorio de assets
-ASSETS_DIR = "assets"
+from game_assets import asset_path
 
 # DIMENSIONES DE LA VENTANA 
 ANCHO = 1000
@@ -22,7 +18,7 @@ class fire (pygame.sprite.Sprite):
         
        super().__init__()
 
-       self.image = pygame.image.load(os.path.join(ASSETS_DIR, "disparo.png"))
+       self.image = pygame.image.load(asset_path("disparo.png"))
        self.rect = self.image.get_rect()
        self.rect.bottom = y
        self.rect.centerx = x
