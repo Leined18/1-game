@@ -9,7 +9,6 @@ class GameConfig:
     title: str = "Taco Trouble"
     background: str = "space1.webp"
     player_ship: str = "nave_espacial.png"
-    enemy_ships: tuple[str, str] = ("enemy1.png", "enemy2.png")
     projectile: str = "disparo.png"
     ambient_sound: str = "ambiental.mp3"
     shoot_sound: str = "disparo.wav"

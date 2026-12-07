@@ -1,1 +1,1 @@
-"""Gameplay rules and entities."""
+"""Gameplay features organized by combat, progression, run, and world."""
