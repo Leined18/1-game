@@ -20,6 +20,8 @@ integración para transiciones entre sistemas.
 - **Estado y orquestación del run:** `taco_trouble/game/run/`
 - **Habitaciones, rutas y oleadas:** `taco_trouble/game/world/`
 - **Escenas y efectos visuales:** `taco_trouble/scenes/`
+- **Arte y puertas de habitaciones:** `taco_trouble/scenes/room_art.py` y
+  `taco_trouble/scenes/room_doors.py`
 - **Persistencia del perfil:** `taco_trouble/profile.py`
 
 Mantén la lógica cerca de su dominio. Expón símbolos de un paquete solo cuando
@@ -28,15 +30,21 @@ ese cambio.
 
 ## Añadir contenido
 
-- Para un enemigo, define sus estadísticas y arquetipo en
-  `game/combat/enemies.py`; los motivos visuales actuales también se dibujan
-  allí. Añade o adapta una prueba de generación/combate.
+- Para un enemigo, define sus estadísticas, cadencia de disparo y motivo visual
+  en `game/combat/enemies.py`. El orden del catálogo controla qué tipos se
+  desbloquean al avanzar. Si dispara, valida velocidad, colisión y legibilidad
+  del proyectil con una prueba de combate.
 - Para una mejora, registra sus requisitos y efecto en
   `game/progression/upgrades.py`; cubre rangos, requisitos y cambios aplicados.
 - Para una receta, actualiza `game/progression/recipes.py` y el comportamiento
   de desbloqueo del perfil si corresponde.
-- Para una habitación, añade sus datos en `game/world/definitions.py` y prueba
-  la selección de rutas si cambia la generación.
+- Para una habitación, añade sus datos en `game/world/definitions.py`; describe
+  claramente el riesgo y la recompensa de cada `DoorOption`. Mantén la
+  presentación de puertas en `scenes/room_doors.py` y elige su geometría de
+  entrada en `GameSession.door_rects`. Prueba la selección aleatoria y el
+  comportamiento al entrar si cambia la generación.
+- Para una mejora, asigna su rareza en `game/progression/upgrades.py`; los pesos
+  de aparición son independientes de los colores que representa `scenes/game.py`.
 
 Los catálogos todavía viven en Python; no simules que son datos externos ni
 añadas un nuevo formato sin incluir su validación y empaquetado.

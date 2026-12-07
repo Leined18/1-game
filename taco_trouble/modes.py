@@ -19,6 +19,7 @@ class SessionStatus(Enum):
     PLAYING = "playing"
     UPGRADE = "upgrade"
     ROOM_CHOICE = "room_choice"
+    DOOR_OPENING = "door_opening"
     TREASURE = "treasure"
     STAGE_TRANSITION = "stage_transition"
     GAME_OVER = "game_over"

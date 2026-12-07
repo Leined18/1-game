@@ -51,3 +51,22 @@ class WaveDirector:
                 )
             )
         return enemies
+
+    def create_boss(
+        self,
+        wave: int,
+        *,
+        stage: RunStage = RunStage.SHIP,
+    ) -> pygame.sprite.Group:
+        from taco_trouble.game.combat import Enemy
+
+        boss = Enemy(
+            (CONFIG.width // 2, 230),
+            0,
+            self._rng,
+            elite=True,
+            stage=stage,
+            wave=wave,
+            boss=True,
+        )
+        return pygame.sprite.Group(boss)

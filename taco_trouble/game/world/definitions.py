@@ -12,6 +12,9 @@ class RunStage(Enum):
 
 class DoorKind(Enum):
     COMBAT = "combat"
+    BOSS = "boss"
+    ABILITY = "ability"
+    DRAFT = "draft"
     TREASURE = "treasure"
 
 
@@ -49,6 +52,33 @@ TREASURE_ROOM = RoomTheme(
     (255, 205, 105),
 )
 
+BOSS_ROOM = RoomTheme(
+    "boss",
+    "CÁMARA DEL MOLE TITÁN",
+    "Un olor oscuro y picante llena la cámara",
+    (58, 31, 39),
+    (31, 18, 27),
+    (244, 91, 87),
+)
+
+ABILITY_ROOM = RoomTheme(
+    "ability",
+    "LABORATORIO DE SABORES",
+    "Los ingredientes reaccionan a tu build",
+    (30, 48, 65),
+    (17, 29, 42),
+    (87, 181, 255),
+)
+
+DRAFT_ROOM = RoomTheme(
+    "draft",
+    "CENTRO TÁCTICO",
+    "Tres mejoras esperan a tu elección",
+    (47, 36, 67),
+    (26, 21, 43),
+    (176, 120, 255),
+)
+
 SPACE_ROOM = RoomTheme(
     "space",
     "TRAVESÍA ESPACIAL",
@@ -64,19 +94,42 @@ def choose_combat_room(rng: random.Random, current_key: str) -> RoomTheme:
     return rng.choice(candidates)
 
 
-def door_options(rng: random.Random, current_key: str) -> tuple[DoorOption, DoorOption]:
-    combat_room = choose_combat_room(rng, current_key)
-    options = [
-        DoorOption(
-            DoorKind.COMBAT,
-            combat_room,
-            "Una sala infestada; más enemigos y más experiencia.",
-        ),
-        DoorOption(
-            DoorKind.TREASURE,
-            TREASURE_ROOM,
-            "Sin combate: encuentra suministros para reforzar la build.",
-        ),
-    ]
-    rng.shuffle(options)
-    return options[0], options[1]
+def door_options(
+    rng: random.Random,
+    current_key: str,
+) -> tuple[DoorOption, DoorOption, DoorOption]:
+    kinds = rng.sample(tuple(DoorKind), 3)
+    options = tuple(_door_option(kind, rng, current_key) for kind in kinds)
+    return options[0], options[1], options[2]
+
+
+def _door_option(kind: DoorKind, rng: random.Random, current_key: str) -> DoorOption:
+    if kind is DoorKind.COMBAT:
+        return DoorOption(
+            kind,
+            choose_combat_room(rng, current_key),
+            "Riesgo: +1 enemigo. Ventaja: más XP y puntos.",
+        )
+    if kind is DoorKind.BOSS:
+        return DoorOption(
+            kind,
+            BOSS_ROOM,
+            "Enfrenta al Mole Titán: difícil, pero da mucha XP y puntos.",
+        )
+    if kind is DoorKind.ABILITY:
+        return DoorOption(
+            kind,
+            ABILITY_ROOM,
+            "Recibe una mejora aleatoria para una habilidad de tu build.",
+        )
+    if kind is DoorKind.DRAFT:
+        return DoorOption(
+            kind,
+            DRAFT_ROOM,
+            "Elige una de tres mejoras para personalizar tu build.",
+        )
+    return DoorOption(
+        kind,
+        TREASURE_ROOM,
+        "Sin enemigos ni XP; gana un suministro de efecto aleatorio.",
+    )

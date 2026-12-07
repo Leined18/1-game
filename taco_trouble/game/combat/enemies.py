@@ -19,15 +19,46 @@ class EnemyArchetype:
     experience: int
     score: int
     motif: str
+    shot_cooldown: float | None = None
+    projectile_speed: float = 220.0
 
 
 ENEMIES = (
     EnemyArchetype("masa", "MASA SALTARINA", (241, 207, 151), 1, (65, 110), (45, 78), 1, 10, "dough"),
-    EnemyArchetype("chile", "CHILE COHETE", (231, 82, 68), 2, (115, 165), (65, 108), 2, 15, "chili"),
+    EnemyArchetype(
+        "chile", "CHILE COHETE", (231, 82, 68), 2, (115, 165), (65, 108), 2, 15,
+        "chili", shot_cooldown=3.0, projectile_speed=190,
+    ),
     EnemyArchetype("cebolla", "CEBOLLA NINJA", (171, 117, 207), 2, (88, 132), (52, 94), 2, 16, "onion"),
-    EnemyArchetype("batidor", "BATIDOR LOCO", (177, 205, 215), 3, (120, 170), (70, 120), 3, 22, "whisk"),
+    EnemyArchetype(
+        "batidor", "BATIDOR LOCO", (177, 205, 215), 3, (120, 170), (70, 120), 3, 22,
+        "whisk", shot_cooldown=2.8, projectile_speed=205,
+    ),
     EnemyArchetype("tortilla", "TORTILLA BLINDADA", (228, 172, 81), 4, (42, 72), (32, 58), 3, 24, "tortilla"),
-    EnemyArchetype("salsa", "SALSA BRAVA", (207, 54, 74), 3, (70, 112), (54, 88), 3, 21, "sauce"),
+    EnemyArchetype(
+        "salsa", "SALSA BRAVA", (207, 54, 74), 3, (70, 112), (54, 88), 3, 21,
+        "sauce", shot_cooldown=2.5, projectile_speed=220,
+    ),
+    EnemyArchetype(
+        "frijol", "FRIJOL CAÑÓN", (102, 71, 57), 3, (55, 88), (35, 62), 3, 22,
+        "bean", shot_cooldown=2.6, projectile_speed=215,
+    ),
+    EnemyArchetype("queso", "QUESO BURBUJEANTE", (255, 202, 76), 4, (48, 78), (34, 60), 3, 25, "cheese"),
+    EnemyArchetype("limon", "LIMÓN ELÉCTRICO", (153, 205, 86), 2, (145, 190), (80, 125), 2, 20, "lime"),
+)
+
+BOSS_ARCHETYPE = EnemyArchetype(
+    "mole_titan",
+    "MOLE TITÁN",
+    (113, 62, 57),
+    8,
+    (42, 62),
+    (25, 42),
+    8,
+    80,
+    "mole",
+    shot_cooldown=1.8,
+    projectile_speed=235,
 )
 
 
@@ -75,6 +106,28 @@ def create_enemy_image(archetype: EnemyArchetype, elite: bool) -> pygame.Surface
         pygame.draw.ellipse(image, (247, 211, 135), pygame.Rect(14, 12, 29, 25), 2)
         for spot in ((17, 19), (36, 16), (30, 32), (21, 28), (39, 28)):
             pygame.draw.circle(image, (181, 119, 56), spot, 2)
+    elif archetype.motif == "bean":
+        pygame.draw.ellipse(image, (54, 35, 34), pygame.Rect(8, 11, 40, 35))
+        pygame.draw.ellipse(image, color, pygame.Rect(10, 8, 36, 34))
+        pygame.draw.ellipse(image, (169, 125, 97), pygame.Rect(16, 13, 9, 5))
+        pygame.draw.arc(image, (67, 45, 41), pygame.Rect(15, 17, 27, 21), 0.2, 4.7, 3)
+    elif archetype.motif == "cheese":
+        pygame.draw.polygon(image, (166, 112, 45), [(8, 39), (16, 9), (48, 18), (44, 44)])
+        pygame.draw.polygon(image, color, [(10, 35), (18, 8), (47, 17), (42, 40)])
+        for spot in ((24, 17), (38, 22), (21, 31), (35, 34)):
+            pygame.draw.circle(image, (203, 143, 49), spot, 3)
+    elif archetype.motif == "lime":
+        pygame.draw.ellipse(image, (81, 137, 54), pygame.Rect(8, 10, 40, 34))
+        pygame.draw.ellipse(image, color, pygame.Rect(11, 8, 35, 31))
+        pygame.draw.line(image, (205, 232, 127), (17, 14), (39, 34), 2)
+        pygame.draw.line(image, (205, 232, 127), (38, 13), (18, 35), 2)
+        pygame.draw.polygon(image, (83, 171, 82), [(26, 10), (28, 2), (34, 9)])
+    elif archetype.motif == "mole":
+        pygame.draw.ellipse(image, (48, 30, 31), pygame.Rect(5, 8, 46, 39))
+        pygame.draw.ellipse(image, color, pygame.Rect(8, 6, 40, 36))
+        pygame.draw.arc(image, (197, 126, 91), pygame.Rect(14, 11, 28, 25), 0.2, 4.9, 3)
+        for spot in ((16, 19), (39, 15), (33, 35), (19, 34)):
+            pygame.draw.circle(image, (238, 191, 131), spot, 2)
     else:
         pygame.draw.circle(image, color, (18, 27), 12)
         pygame.draw.ellipse(image, color, pygame.Rect(15, 13, 28, 29))
@@ -101,7 +154,7 @@ def create_enemy_image(archetype: EnemyArchetype, elite: bool) -> pygame.Surface
 def health_bonus(stage: RunStage, wave: int) -> int:
     if stage is RunStage.SPACE:
         return 2 + max(0, (wave - 5) // 2)
-    return max(0, (wave - 3) // 3)
+    return max(0, (wave - 1) // 3)
 
 
 def enemy_velocity(

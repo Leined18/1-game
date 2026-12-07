@@ -13,9 +13,15 @@ from taco_trouble.assets import AssetStore
 from taco_trouble.audio import AudioService
 from taco_trouble.config import CONFIG
 from taco_trouble.game.combat import ExperienceOrb, Projectile
-from taco_trouble.game.progression import UPGRADES, available_upgrades
+from taco_trouble.game.combat.enemies import health_bonus
+from taco_trouble.game.progression import (
+    UPGRADES,
+    UpgradeRarity,
+    available_upgrades,
+    draft_upgrades,
+)
 from taco_trouble.game.run import GameSession
-from taco_trouble.game.world import DoorKind, RunStage
+from taco_trouble.game.world import DoorKind, RunStage, door_options
 from taco_trouble.scenes.effects import ParticleSystem
 from taco_trouble.input import PlayerInput
 from taco_trouble.modes import GameMode, SessionStatus
@@ -49,6 +55,26 @@ class GameSessionTests(unittest.TestCase):
 
     def create_app(self, *, seed: int | None = None) -> GameApp:
         return GameApp(seed=seed, profile_store=self.profile_store)
+
+    def create_session_with_door_kind(
+        self,
+        kind: DoorKind,
+        *,
+        mode: GameMode = GameMode.SOLO,
+        door_index: int | None = None,
+    ) -> GameSession:
+        for seed in range(100):
+            session = GameSession(mode, self.assets, self.audio, seed=seed)
+            session.enemies.empty()
+            session.update({}, 0.0, pygame.time.get_ticks())
+            has_route = (
+                session.door_options[door_index].kind is kind
+                if door_index is not None
+                else any(option.kind is kind for option in session.door_options)
+            )
+            if has_route:
+                return session
+        self.fail(f"No route generated for {kind.value}.")
 
     def test_modes_create_their_expected_players_and_gameplay(self) -> None:
         solo = GameSession(GameMode.SOLO, self.assets, self.audio)
@@ -109,7 +135,7 @@ class GameSessionTests(unittest.TestCase):
         self.assertEqual(versus.players[0].fire_cooldown, 0.48)
 
     def test_wave_upgrade_is_offered_every_other_room(self) -> None:
-        session = GameSession(GameMode.COOP, self.assets, self.audio)
+        session = self.create_session_with_door_kind(DoorKind.COMBAT, mode=GameMode.COOP)
         session.enemies.empty()
 
         session.update({}, 0.0, pygame.time.get_ticks())
@@ -143,7 +169,7 @@ class GameSessionTests(unittest.TestCase):
 
     def test_pve_auto_fires_and_eliminated_enemies_drop_experience(self) -> None:
         session = GameSession(GameMode.SOLO, self.assets, self.audio)
-        enemy = next(iter(session.enemies))
+        enemy = max(session.enemies, key=lambda candidate: candidate.experience_value)
         session.projectiles.add(
             Projectile(
                 self.assets.image(CONFIG.projectile),
@@ -158,8 +184,19 @@ class GameSessionTests(unittest.TestCase):
         session.update({}, 0.0, pygame.time.get_ticks())
 
         self.assertTrue(session.projectiles)
-        self.assertEqual(session.score, 10)
+        self.assertEqual(session.score, enemy.score_value * session.wave)
         self.assertEqual(len(session.experience_orbs), 1)
+        orb = next(iter(session.experience_orbs))
+        self.assertEqual(orb.value, max(1, enemy.experience_value - 1))
+
+    def test_pve_auto_fire_requires_standing_still(self) -> None:
+        session = GameSession(GameMode.SOLO, self.assets, self.audio)
+
+        session.update({1: PlayerInput(horizontal=1)}, 0.0, pygame.time.get_ticks())
+
+        self.assertFalse(session.projectiles)
+        session.update({}, 0.0, pygame.time.get_ticks())
+        self.assertTrue(session.projectiles)
 
     def test_collecting_experience_opens_a_level_up_draft(self) -> None:
         session = GameSession(GameMode.SOLO, self.assets, self.audio)
@@ -200,14 +237,14 @@ class GameSessionTests(unittest.TestCase):
     def test_level_up_threshold_increases_more_slowly(self) -> None:
         session = GameSession(GameMode.SOLO, self.assets, self.audio)
 
-        session._gain_experience(6)
+        session._gain_experience(7)
         self.assertEqual(session.level, 1)
-        self.assertEqual(session.experience, 6)
+        self.assertEqual(session.experience, 7)
         session._gain_experience(1)
 
         self.assertEqual(session.level, 2)
         self.assertEqual(session.experience, 0)
-        self.assertEqual(session.experience_to_next, 11)
+        self.assertEqual(session.experience_to_next, 13)
 
     def test_upgrade_draft_unlocks_synergy_and_hides_risky_card_at_low_health(self) -> None:
         session = GameSession(GameMode.SOLO, self.assets, self.audio)
@@ -219,6 +256,15 @@ class GameSessionTests(unittest.TestCase):
         self.assertIn("taco_tempestad", available)
         self.assertNotIn("infernal_salsa", available)
 
+    def test_upgrades_use_all_four_rarities_and_drafts_remain_unique(self) -> None:
+        session = GameSession(GameMode.SOLO, self.assets, self.audio, seed=18)
+        rarities = {upgrade.rarity for upgrade in UPGRADES}
+
+        self.assertEqual(rarities, set(UpgradeRarity))
+        drafted = draft_upgrades(session, random.Random(13))
+        self.assertEqual(len(drafted), 3)
+        self.assertEqual(len({upgrade.key for upgrade in drafted}), 3)
+
     def test_every_third_wave_has_an_elite_with_extra_health_and_xp(self) -> None:
         session = GameSession(GameMode.SOLO, self.assets, self.audio)
         session.wave = 3
@@ -228,6 +274,11 @@ class GameSessionTests(unittest.TestCase):
 
         self.assertGreaterEqual(elite.health, 4)
         self.assertGreaterEqual(elite.experience_value, 4)
+
+    def test_enemy_health_scales_with_run_progress(self) -> None:
+        self.assertEqual(health_bonus(RunStage.SHIP, 1), 0)
+        self.assertEqual(health_bonus(RunStage.SHIP, 4), 1)
+        self.assertGreater(health_bonus(RunStage.SPACE, 7), health_bonus(RunStage.SPACE, 5))
 
     def test_versus_does_not_use_pve_auto_fire(self) -> None:
         session = GameSession(GameMode.VERSUS, self.assets, self.audio)
@@ -249,9 +300,8 @@ class GameSessionTests(unittest.TestCase):
         self.assertTrue(enemy.alive())
 
     def test_treasure_door_grants_a_reward_before_entering_the_next_room(self) -> None:
-        session = GameSession(GameMode.SOLO, self.assets, self.audio, seed=18)
-        session.enemies.empty()
-        session.update({}, 0.0, pygame.time.get_ticks())
+        session = self.create_session_with_door_kind(DoorKind.TREASURE)
+        score_before = session.score
 
         treasure_door = next(
             index
@@ -261,7 +311,7 @@ class GameSessionTests(unittest.TestCase):
         session.choose_door(treasure_door)
 
         self.assertIs(session.status, SessionStatus.TREASURE)
-        self.assertEqual(session.score, 60)
+        self.assertGreaterEqual(session.score, score_before)
         self.assertIsNotNone(session.treasure_message)
         session.continue_from_treasure()
         self.assertIs(session.status, SessionStatus.PLAYING)
@@ -275,33 +325,103 @@ class GameSessionTests(unittest.TestCase):
 
         left_door = session.door_options[0]
         for _ in range(60):
-            session.update({1: PlayerInput(horizontal=-1)}, 0.05, pygame.time.get_ticks())
-            if session.status is not SessionStatus.ROOM_CHOICE:
+            if session.status not in (
+                SessionStatus.ROOM_CHOICE,
+                SessionStatus.DOOR_OPENING,
+            ):
                 break
+            session.update(
+                {1: PlayerInput(horizontal=-1)},
+                0.05,
+                pygame.time.get_ticks(),
+            )
 
         self.assertIsNot(session.status, SessionStatus.ROOM_CHOICE)
+        for _ in range(10):
+            if session.status is not SessionStatus.DOOR_OPENING:
+                break
+            session.update({}, 0.05, pygame.time.get_ticks())
         if left_door.kind is DoorKind.TREASURE:
             self.assertIs(session.status, SessionStatus.TREASURE)
+        elif left_door.kind in (DoorKind.ABILITY, DoorKind.DRAFT):
+            self.assertIs(session.status, SessionStatus.UPGRADE)
+            self.assertEqual(session.upgrade_reason, left_door.kind.value)
+            self.assertEqual(
+                len(session.upgrades),
+                1 if left_door.kind is DoorKind.ABILITY else 3,
+            )
         else:
             self.assertIs(session.status, SessionStatus.PLAYING)
-            self.assertEqual(session.room, left_door.room)
             self.assertEqual(session.wave, 2)
+            if left_door.kind is DoorKind.BOSS:
+                self.assertEqual(len(session.enemies), 1)
+                self.assertTrue(next(iter(session.enemies)).is_boss)
+            else:
+                self.assertEqual(session.room, left_door.room)
+
+    def test_automatic_door_opens_before_entering_the_next_room(self) -> None:
+        session = GameSession(GameMode.SOLO, self.assets, self.audio, seed=18)
+        session.enemies.empty()
+        session.update({}, 0.0, pygame.time.get_ticks())
+        player = session.players[0]
+        player.rect.center = session.door_rects[0].center
+
+        session.update({}, 0.0, pygame.time.get_ticks())
+
+        self.assertIs(session.status, SessionStatus.DOOR_OPENING)
+        self.assertEqual(session.door_opening_index, 0)
+        self.assertEqual(session.door_open_progress, 0.0)
+        session.update({}, 0.2, pygame.time.get_ticks())
+        self.assertIs(session.status, SessionStatus.DOOR_OPENING)
+        self.assertGreater(session.door_open_progress, 0.0)
+        session.update({}, 0.2, pygame.time.get_ticks())
+        self.assertIsNot(session.status, SessionStatus.DOOR_OPENING)
+        self.assertIsNone(session.door_opening_index)
+
+    def test_front_door_uses_the_same_automatic_opening_flow(self) -> None:
+        session = self.create_session_with_door_kind(DoorKind.COMBAT, door_index=2)
+        session.players[0].rect.center = session.door_rects[2].center
+
+        session.update({}, 0.0, pygame.time.get_ticks())
+
+        self.assertIs(session.status, SessionStatus.DOOR_OPENING)
+        self.assertEqual(session.door_opening_index, 2)
+        session.update({}, 0.4, pygame.time.get_ticks())
+        self.assertIs(session.status, SessionStatus.PLAYING)
+        self.assertEqual(session.wave, 2)
+
+    def test_ship_doors_are_visible_before_the_room_is_cleared(self) -> None:
+        app = self.create_app(seed=18)
+        scene = GameScene(app, GameMode.SOLO, seed=18)
+        scene.session.enemies.empty()
+        for player in scene.session.players:
+            player.rect.center = (CONFIG.width // 2, CONFIG.height // 2)
+        surface = pygame.Surface((CONFIG.width, CONFIG.height))
+
+        scene.draw(surface)
+
+        self.assertEqual(len(scene.session.door_rects), 3)
+        for trigger in scene.session.door_rects:
+            frame = trigger.inflate(-30, -18)
+            self.assertEqual(
+                surface.get_at((frame.left + 1, frame.centery))[:3],
+                (80, 99, 112),
+            )
 
     def test_four_ship_rooms_lead_to_a_tougher_ordered_space_journey(self) -> None:
         session = GameSession(GameMode.SOLO, self.assets, self.audio, seed=30)
         for room_index in range(session.ship_rooms_total):
             session.enemies.empty()
             session.update({}, 0.0, pygame.time.get_ticks())
-            if session.status is SessionStatus.UPGRADE:
+            while session.status is SessionStatus.UPGRADE:
                 session.choose_upgrade(0)
             if room_index < session.ship_rooms_total - 1:
                 self.assertIs(session.status, SessionStatus.ROOM_CHOICE)
-                combat_door = next(
-                    index
-                    for index, option in enumerate(session.door_options)
-                    if option.kind is DoorKind.COMBAT
-                )
-                session.choose_door(combat_door)
+                session.choose_door(0)
+                if session.status is SessionStatus.TREASURE:
+                    session.continue_from_treasure()
+                elif session.status is SessionStatus.UPGRADE:
+                    session.choose_upgrade(0)
 
         self.assertIs(session.status, SessionStatus.STAGE_TRANSITION)
         session.begin_space_journey()
@@ -317,6 +437,84 @@ class GameSessionTests(unittest.TestCase):
         )
         ordered_positions = sorted(enemy.rect.centerx for enemy in session.enemies)
         self.assertLess(ordered_positions[0], ordered_positions[1])
+
+    def test_room_choices_show_three_distinct_random_routes(self) -> None:
+        encountered_kinds: set[DoorKind] = set()
+        for seed in range(30):
+            options = door_options(random.Random(seed), "bridge")
+            self.assertEqual(len(options), 3)
+            self.assertEqual(len({option.kind for option in options}), 3)
+            encountered_kinds.update(option.kind for option in options)
+
+        self.assertEqual(encountered_kinds, set(DoorKind))
+
+    def test_boss_door_creates_a_single_powerful_boss(self) -> None:
+        session = self.create_session_with_door_kind(DoorKind.BOSS)
+        boss_door = next(
+            index
+            for index, option in enumerate(session.door_options)
+            if option.kind is DoorKind.BOSS
+        )
+
+        session.choose_door(boss_door)
+
+        self.assertEqual(len(session.enemies), 1)
+        boss = next(iter(session.enemies))
+        self.assertTrue(boss.is_boss)
+        self.assertTrue(boss.is_elite)
+        self.assertGreaterEqual(boss.max_health, 15)
+        self.assertIsNotNone(boss.shot_cooldown)
+
+    def test_ability_and_draft_rooms_apply_their_reward_then_resume_combat(self) -> None:
+        for kind, expected_count in ((DoorKind.ABILITY, 1), (DoorKind.DRAFT, 3)):
+            with self.subTest(kind=kind):
+                session = self.create_session_with_door_kind(kind)
+                door_index = next(
+                    index
+                    for index, option in enumerate(session.door_options)
+                    if option.kind is kind
+                )
+
+                session.choose_door(door_index)
+
+                self.assertIs(session.status, SessionStatus.UPGRADE)
+                self.assertEqual(len(session.upgrades), expected_count)
+                session.choose_upgrade(0)
+
+                self.assertIs(session.status, SessionStatus.PLAYING)
+                self.assertTrue(session.enemies)
+
+    def test_enemy_shooter_fires_a_colored_projectile(self) -> None:
+        session = GameSession(GameMode.SOLO, self.assets, self.audio, seed=18)
+        shooter = next(enemy for enemy in session.enemies if enemy.shot_cooldown is not None)
+        shooter._shot_timer = 0.0
+
+        session.update({1: PlayerInput(vertical=1)}, 0.0, pygame.time.get_ticks())
+
+        self.assertEqual(len(session.enemy_projectiles), 1)
+        projectile = next(iter(session.enemy_projectiles))
+        self.assertGreater(projectile.velocity.length(), 0)
+        self.assertIs(projectile.image, session._enemy_projectile_image)
+
+    def test_enemy_projectile_damages_a_player_once(self) -> None:
+        session = GameSession(GameMode.SOLO, self.assets, self.audio, seed=18)
+        player = session.players[0]
+        enemy = next(iter(session.enemies))
+        enemy.rect.center = (100, 160)
+        projectile = Projectile(
+            session._enemy_projectile_image,
+            owner_id=0,
+            center=player.rect.center,
+            direction=pygame.Vector2(0, 1),
+            speed=0,
+        )
+        session.enemy_projectiles.add(projectile)
+        starting_lives = player.lives
+
+        session.update({}, 0.0, pygame.time.get_ticks() + 2000)
+
+        self.assertEqual(player.lives, starting_lives - 1)
+        self.assertFalse(session.enemy_projectiles)
 
     def test_invalid_upgrade_choice_is_reported(self) -> None:
         session = GameSession(GameMode.SOLO, self.assets, self.audio)

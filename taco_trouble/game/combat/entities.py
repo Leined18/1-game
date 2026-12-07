@@ -6,6 +6,7 @@ from taco_trouble.assets import AssetStore
 from taco_trouble.audio import AudioService
 from taco_trouble.config import CONFIG
 from taco_trouble.game.combat.enemies import (
+    BOSS_ARCHETYPE,
     archetype_for,
     create_enemy_image,
     enemy_velocity,
@@ -178,23 +179,49 @@ class Enemy(pygame.sprite.Sprite):
         elite: bool = False,
         stage: RunStage = RunStage.SHIP,
         wave: int = 1,
+        boss: bool = False,
     ) -> None:
         super().__init__()
-        archetype = archetype_for(variant, stage, wave)
-        self.image = create_enemy_image(archetype, elite)
+        archetype = BOSS_ARCHETYPE if boss else archetype_for(variant, stage, wave)
+        self.is_boss = boss
+        self.is_elite = elite or boss
+        self.image = create_enemy_image(archetype, self.is_elite)
+        if boss:
+            self.image = pygame.transform.scale_by(self.image, 1.65)
+            self.image.fill((255, 127, 105), special_flags=pygame.BLEND_RGB_MULT)
         self.name = archetype.name
-        self.is_elite = elite
-        self.health = archetype.health + health_bonus(stage, wave) + (3 if elite else 0)
+        self.health = (
+            archetype.health
+            + health_bonus(stage, wave)
+            + (3 if self.is_elite else 0)
+            + (4 if boss else 0)
+        )
         self.max_health = self.health
-        self.experience_value = archetype.experience + (3 if elite else 0)
-        self.score_value = archetype.score + (20 if elite else 0)
-        if elite:
+        self.experience_value = archetype.experience + (3 if self.is_elite else 0)
+        self.score_value = archetype.score + (20 if self.is_elite else 0) + (50 if boss else 0)
+        self.shot_cooldown = archetype.shot_cooldown
+        self.projectile_speed = archetype.projectile_speed
+        self._shot_timer = (
+            rng.uniform(1.6, archetype.shot_cooldown)
+            if archetype.shot_cooldown is not None
+            else 0.0
+        )
+        if self.is_elite and not boss:
             self.image = pygame.transform.scale_by(self.image, 1.2)
             self.image.fill((255, 196, 92), special_flags=pygame.BLEND_RGB_MULT)
         self.rect = self.image.get_rect(center=position)
         self.velocity_x, self.velocity_y = enemy_velocity(
-            archetype, rng, stage=stage, elite=elite
+            archetype, rng, stage=stage, elite=self.is_elite
         )
+
+    def ready_to_shoot(self, delta_time: float) -> bool:
+        if self.shot_cooldown is None:
+            return False
+        self._shot_timer = max(0.0, self._shot_timer - delta_time)
+        if self._shot_timer:
+            return False
+        self._shot_timer = self.shot_cooldown
+        return True
 
     def update(self, delta_time: float) -> None:
         self.rect.x += round(self.velocity_x * delta_time)

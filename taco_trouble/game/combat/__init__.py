@@ -2,6 +2,7 @@ from .entities import Enemy, ExperienceOrb, Player, Projectile
 from .resolver import (
     CombatResolution,
     PVE_INVULNERABILITY_MS,
+    resolve_enemy_projectiles,
     resolve_pve_combat,
     resolve_versus_combat,
 )
@@ -14,6 +15,7 @@ __all__ = (
     "PVE_INVULNERABILITY_MS",
     "Player",
     "Projectile",
+    "resolve_enemy_projectiles",
     "resolve_pve_combat",
     "resolve_versus_combat",
     "spawn_players",

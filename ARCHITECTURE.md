@@ -12,7 +12,9 @@ inicio.py / taco_trouble.__main__
     ├── taco_trouble.scenes
     │   ├── menu.py
     │   ├── game.py
-    │   └── effects.py
+    │   ├── effects.py
+    │   ├── room_art.py
+    │   └── room_doors.py
     ├── taco_trouble.game
     │   ├── combat/       # entidades Pygame, arquetipos, colisiones y spawn
     │   ├── progression/  # experiencia, recetas y mejoras
@@ -40,7 +42,7 @@ flowchart TD
     Session --> World["game.world"]
     App --> Services["assets / audio / input / viewport / profile"]
     Session --> Services
-    Scenes --> Drawing["ui.py y scenes/effects.py"]
+    Scenes --> Drawing["ui.py, room_art.py, room_doors.py y effects.py"]
     Network["network.InputTransport"] -. "sin consumidor aún" .-> Services
 ```
 
@@ -48,16 +50,21 @@ La navegación entre escenas pasa por `GameApp`. La sesión ya delega la
 resolución de colisiones, el cálculo de experiencia, la creación inicial de
 jugadores y las reglas de recompensas de tesoro. Los subpaquetes `combat`,
 `progression`, `run` y `world` exponen sus APIs mediante `__init__.py`.
+La representación de las puertas de la nave vive en `scenes/room_doors.py`;
+`GameSession` controla su apertura temporizada, selección aleatoria y cambio de
+habitación. Los proyectiles enemigos se resuelven como un sistema PvE separado
+de los disparos de los jugadores.
 
 ## Límites aún pendientes
 
 - `GameSession` todavía coordina estado, oleadas, puertas, tesoros, recompensas
   y modos; además depende de sprites y grupos de Pygame.
 - `GameScene` combina input de escena, registro de resultados y dibujo de HUD,
-  puertas, pausa y pantallas de recompensa.
+  pausa y pantallas de recompensa; las puertas y el arte de habitaciones ya
+  tienen módulos de presentación separados.
 - Los catálogos de enemigos, mejoras, recetas y habitaciones siguen definidos
   en Python. En particular, los datos de arquetipos y su dibujo conviven en
-  `game/combat/enemies.py`.
+  `game/combat/enemies.py`; los pesos de rareza están en `progression/upgrades.py`.
 - `profile.py` utiliza el catálogo de recetas de `game/progression`.
 - Los servicios de plataforma y configuración siguen en el nivel raíz del
   paquete; todavía no hay paquetes `core/`, `platform/` ni `shared/`.

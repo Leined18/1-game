@@ -3,8 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 
-INITIAL_EXPERIENCE_THRESHOLD = 7
-EXPERIENCE_THRESHOLD_GROWTH = 4
+INITIAL_EXPERIENCE_THRESHOLD = 8
+EXPERIENCE_THRESHOLD_GROWTH = 5
 
 
 @dataclass(frozen=True)

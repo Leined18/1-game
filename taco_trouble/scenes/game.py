@@ -5,17 +5,26 @@ from typing import TYPE_CHECKING
 
 import pygame
 
-from taco_trouble.game.progression import StartingRecipe
+from taco_trouble.game.progression import StartingRecipe, UpgradeRarity
 from taco_trouble.game.run import GameSession
-from taco_trouble.game.world import DoorKind, RunStage
+from taco_trouble.game.world import RunStage
 from taco_trouble.modes import GameMode, SessionStatus
 from taco_trouble.scenes.base import Scene
 from taco_trouble.scenes.effects import ParticleSystem
 from taco_trouble.scenes.room_art import build_room_background
+from taco_trouble.scenes.room_doors import draw_room_doors
 from taco_trouble.ui import CREAM, GOLD, MUTED, PANEL, TOMATO, draw_panel, draw_text
 
 if TYPE_CHECKING:
     from taco_trouble.app import GameApp
+
+
+UPGRADE_RARITY_COLORS = {
+    UpgradeRarity.RARE: (90, 180, 255),
+    UpgradeRarity.EPIC: (176, 120, 255),
+    UpgradeRarity.LEGENDARY: GOLD,
+    UpgradeRarity.MYTHIC: (255, 85, 110),
+}
 
 
 class GameScene(Scene):
@@ -146,12 +155,20 @@ class GameScene(Scene):
         else:
             surface.blit(self.background, (0, 0))
             surface.blit(self.shade, (0, 0))
-        if self.session.status is SessionStatus.ROOM_CHOICE:
-            self._draw_open_doors(surface)
+        if self.mode.is_roguelite and self.session.stage is RunStage.SHIP:
+            draw_room_doors(
+                surface,
+                self.session.door_rects,
+                self.session.room.accent_color,
+                self.session.door_options,
+                self.session.door_opening_index,
+                self.session.door_open_progress,
+            )
         self.session.experience_orbs.draw(surface)
         self.session.enemies.draw(surface)
         self._draw_enemy_health(surface)
         self.session.projectiles.draw(surface)
+        self.session.enemy_projectiles.draw(surface)
         self.session.players_group.draw(surface)
         self.effects.draw(surface)
         self._draw_hud(surface)
@@ -235,12 +252,14 @@ class GameScene(Scene):
                     6,
                 )
 
-        if self.session.status is SessionStatus.ROOM_CHOICE:
-            controls = "WASD / FLECHAS: CAMINA HASTA UNA PUERTA"
+        if self.session.status is SessionStatus.DOOR_OPENING:
+            controls = "PUERTA ABRIÉNDOSE..."
+        elif self.session.status is SessionStatus.ROOM_CHOICE:
+            controls = "CAMINA HASTA UNA PUERTA PARA CONTINUAR"
         elif self.mode.is_roguelite and self.mode is GameMode.SOLO:
-            controls = "MOVER: WASD · DISPARO AUTOMÁTICO"
+            controls = "MOVER: WASD · QUIETO: DISPARO AUTOMÁTICO"
         elif self.mode.is_roguelite:
-            controls = "P1 WASD · P2 FLECHAS · DISPARO AUTO"
+            controls = "P1 WASD · P2 FLECHAS · QUIETOS: DISPARO AUTO"
         else:
             controls = "P1: WASD + R      P2: FLECHAS + P"
         draw_text(surface, controls, (width // 2, 24), 21, MUTED, center=True)
@@ -258,7 +277,7 @@ class GameScene(Scene):
         for enemy in self.session.enemies:
             if enemy.max_health <= 1:
                 continue
-            bar_width = 54 if enemy.is_elite else 34
+            bar_width = 100 if enemy.is_boss else 54 if enemy.is_elite else 34
             bar = pygame.Rect(
                 enemy.rect.centerx - bar_width // 2,
                 enemy.rect.top - 9,
@@ -274,6 +293,8 @@ class GameScene(Scene):
                     pygame.Rect(bar.x, bar.y, fill, bar.height),
                     border_radius=3,
                 )
+            if enemy.is_boss:
+                draw_text(surface, enemy.name, (enemy.rect.centerx, bar.y - 12), 19, GOLD, center=True)
 
     def _build_room_background(self) -> None:
         self.room_background = build_room_background(
@@ -281,96 +302,6 @@ class GameScene(Scene):
             self.session.room,
             self.session.ship_rooms_completed,
             self.session.ship_rooms_total,
-        )
-
-    def _draw_open_doors(self, surface: pygame.Surface) -> None:
-        width, _ = surface.get_size()
-        draw_text(surface, "PUERTAS ABIERTAS", (width // 2, 184), 35, GOLD, center=True)
-        for index, (option, trigger) in enumerate(
-            zip(self.session.door_options, self.session.door_rects)
-        ):
-            color = GOLD if option.kind is DoorKind.TREASURE else TOMATO
-            door = trigger.inflate(-30, -22)
-            glow = pygame.Surface((door.width + 36, door.height + 24), pygame.SRCALPHA)
-            pygame.draw.ellipse(glow, (*color, 36), glow.get_rect())
-            surface.blit(glow, (door.x - 18, door.y - 12))
-            pygame.draw.ellipse(
-                surface,
-                (7, 10, 18),
-                pygame.Rect(door.x, door.y + 12, door.width, door.height - 12),
-            )
-            pygame.draw.arc(
-                surface,
-                color,
-                pygame.Rect(door.x, door.y, door.width, door.height),
-                0,
-                3.14,
-                6,
-            )
-            pygame.draw.arc(
-                surface,
-                (255, 231, 183) if option.kind is DoorKind.TREASURE else (255, 168, 152),
-                pygame.Rect(door.x + 7, door.y + 6, door.width - 14, door.height - 12),
-                0,
-                3.14,
-                2,
-            )
-            pygame.draw.line(
-                surface,
-                color,
-                (door.left, door.centery),
-                (door.left, door.bottom - 12),
-                5,
-            )
-            pygame.draw.line(
-                surface,
-                color,
-                (door.right, door.centery),
-                (door.right, door.bottom - 12),
-                5,
-            )
-            label_x = 170 if index == 0 else width - 170
-            label = "IZQUIERDA" if index == 0 else "DERECHA"
-            draw_panel(
-                surface,
-                pygame.Rect(label_x - 130, trigger.y - 111, 260, 90),
-                fill=(9, 15, 25),
-                border=color,
-                radius=14,
-            )
-            draw_text(
-                surface,
-                f"PUERTA {label}",
-                (label_x, trigger.y - 91),
-                16,
-                color,
-                center=True,
-            )
-            draw_text(
-                surface,
-                option.room.name,
-                (label_x, trigger.y - 65),
-                19,
-                CREAM,
-                center=True,
-            )
-            draw_text(
-                surface,
-                "TESORO" if option.kind is DoorKind.TREASURE else "COMBATE",
-                (label_x, trigger.y - 39),
-                15,
-                color,
-                center=True,
-            )
-        prompt = pygame.Rect(width // 2 - 280, surface.get_height() - 57, 560, 46)
-        draw_panel(surface, prompt, fill=(9, 14, 23), border=(79, 91, 103), radius=14)
-        draw_text(
-            surface,
-            "CAMINA HASTA LA PUERTA IZQUIERDA O DERECHA",
-            prompt.center,
-            19,
-            CREAM,
-            center=True,
         )
 
     def _draw_treasure(self, surface: pygame.Surface) -> None:
@@ -519,24 +450,26 @@ class GameScene(Scene):
         overlay = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
         overlay.fill((8, 10, 22, 210))
         surface.blit(overlay, (0, 0))
-        heading = (
-            "¡SUBES DE NIVEL!"
-            if self.session.upgrade_reason == "level"
-            else (
+        headings = {
+            "ability": "¡MEJORA DE HABILIDAD!",
+            "draft": "¡ELIGE UNA MEJORA!",
+            "level": "¡SUBES DE NIVEL!",
+            "wave": (
                 "¡HABITACIÓN SUPERADA!"
                 if self.session.stage is RunStage.SHIP
                 else "¡TRAMO SUPERADO!"
-            )
-        )
+            ),
+        }
+        heading = headings.get(self.session.upgrade_reason, "¡RECOMPENSA!")
         draw_text(surface, heading, (width // 2, 190), 48, GOLD, center=True)
-        draw_text(
-            surface,
-            "Elige un ingrediente para tu build",
-            (width // 2, 237),
-            27,
-            CREAM,
-            center=True,
+        subtitle = (
+            "Acepta esta mejora aleatoria para continuar"
+            if self.session.upgrade_reason == "ability"
+            else "Elige 1 de 3 mejoras para personalizar tu build"
+            if self.session.upgrade_reason == "draft"
+            else "Elige un ingrediente para tu build"
         )
+        draw_text(surface, subtitle, (width // 2, 237), 25, CREAM, center=True)
 
         gap = 18
         card_count = len(self.session.upgrades)
@@ -551,18 +484,34 @@ class GameScene(Scene):
                 190,
             )
             selected = index == self.selected_upgrade
+            rarity_color = UPGRADE_RARITY_COLORS[upgrade.rarity]
             draw_panel(
                 surface,
                 rect,
                 fill=(67, 46, 43) if selected else PANEL,
-                border=GOLD if selected else (74, 73, 91),
+                border=rarity_color,
             )
-            draw_text(surface, f"0{index + 1}", (rect.centerx, rect.y + 35), 25, TOMATO, center=True)
+            draw_text(
+                surface,
+                f"0{index + 1}",
+                (rect.centerx, rect.y + 29),
+                23,
+                rarity_color,
+                center=True,
+            )
+            draw_text(
+                surface,
+                upgrade.rarity.value.upper(),
+                (rect.centerx, rect.y + 56),
+                15,
+                rarity_color,
+                center=True,
+            )
             draw_text(
                 surface,
                 upgrade.name,
-                (rect.centerx, rect.y + 82),
-                27,
+                (rect.centerx, rect.y + 88),
+                24,
                 CREAM,
                 center=True,
             )
@@ -570,20 +519,18 @@ class GameScene(Scene):
                 draw_text(
                     surface,
                     line,
-                    (rect.centerx, rect.y + 123 + line_index * 22),
-                    18,
+                    (rect.centerx, rect.y + 130 + line_index * 19),
+                    16,
                     MUTED,
                     center=True,
                 )
 
-        draw_text(
-            surface,
-            "A-D / FLECHAS para elegir   ·   ENTER para continuar",
-            (width // 2, height - 94),
-            23,
-            MUTED,
-            center=True,
+        instructions = (
+            "ENTER para aceptar la mejora"
+            if card_count == 1
+            else "A-D / FLECHAS para elegir   ·   ENTER para continuar"
         )
+        draw_text(surface, instructions, (width // 2, height - 94), 23, MUTED, center=True)
 
     def _draw_game_over(self, surface: pygame.Surface) -> None:
         width, height = surface.get_size()

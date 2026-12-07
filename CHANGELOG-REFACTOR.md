@@ -1,8 +1,26 @@
 # Changelog de refactorización
 
 La refactorización está **en curso**. Esta lista registra cambios de estructura,
-no una nueva versión de juego. No se han cambiado deliberadamente mecánicas ni
-presentación.
+no una nueva versión de juego. Los cambios de gameplay y presentación se
+registran aparte para distinguirlos de la reorganización interna.
+
+## Ajustes de gameplay y presentación
+
+- En PvE el disparo automático se activa al quedarse quieto; moverse permite
+  esquivar sin disparar. Versus conserva sus controles.
+- Las puertas de la nave están visibles durante el nivel. Tras despejar una
+  habitación, muestran el riesgo y la recompensa de cada ruta; acercarse inicia
+  una apertura animada antes de entrar.
+- La presentación de puertas se separó en `scenes/room_doors.py`. Los valores
+  de combate y tesoro existentes se conservan; solo se aclararon sus textos.
+- Se añadieron tres accesos y cinco destinos de ruta seleccionados al azar:
+  combate, jefe, mejora, elección de tres mejoras y tesoro.
+- Algunos enemigos disparan proyectiles dirigidos; se añadieron proyectiles
+  visibles, colisiones PvE y el jefe Mole Titán.
+- Se añadieron nuevos enemigos de cocina y fuerza escalada por oleada. Subir de
+  nivel requiere más XP y los enemigos resistentes dan algo menos.
+- Las mejoras ahora tienen rarezas ponderadas (rara, épica, legendaria y mítica)
+  con colores diferenciados en las cartas.
 
 ## 2026-12-07
 

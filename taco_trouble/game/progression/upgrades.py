@@ -2,10 +2,26 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
+from enum import Enum
 from typing import TYPE_CHECKING, Callable
 
 if TYPE_CHECKING:
     from taco_trouble.game.run.session import GameSession
+
+
+class UpgradeRarity(Enum):
+    RARE = "Raro"
+    EPIC = "Épico"
+    LEGENDARY = "Legendario"
+    MYTHIC = "Mítico"
+
+
+RARITY_WEIGHTS = {
+    UpgradeRarity.RARE: 55,
+    UpgradeRarity.EPIC: 28,
+    UpgradeRarity.LEGENDARY: 14,
+    UpgradeRarity.MYTHIC: 3,
+}
 
 
 @dataclass(frozen=True)
@@ -17,6 +33,7 @@ class Upgrade:
     apply: Callable[[GameSession], None]
     requires: tuple[str, ...] = ()
     life_cost: int = 0
+    rarity: UpgradeRarity = UpgradeRarity.RARE
 
 
 def _rapid_fire(session: GameSession) -> None:
@@ -89,7 +106,14 @@ UPGRADES = (
         _magnetic_corn,
     ),
     Upgrade("nacho_turbo", "NACHO TURBO", "Aumenta tu velocidad", 3, _nacho_turbo),
-    Upgrade("double_cheese", "QUESO CONCENTRADO", "Tus disparos hacen más daño", 2, _double_cheese),
+    Upgrade(
+        "double_cheese",
+        "QUESO CONCENTRADO",
+        "Tus disparos hacen más daño",
+        2,
+        _double_cheese,
+        rarity=UpgradeRarity.EPIC,
+    ),
     Upgrade("team_repair", "AGUACATE EXTRA", "Recupera una vida", 2, _team_repair),
     Upgrade(
         "taco_tempestad",
@@ -98,6 +122,7 @@ UPGRADES = (
         1,
         _taco_tempestad,
         requires=("rapid_fire", "double_tortilla"),
+        rarity=UpgradeRarity.MYTHIC,
     ),
     Upgrade(
         "infernal_salsa",
@@ -106,6 +131,7 @@ UPGRADES = (
         3,
         _infernal_salsa,
         life_cost=1,
+        rarity=UpgradeRarity.LEGENDARY,
     ),
     Upgrade(
         "house_special",
@@ -113,6 +139,7 @@ UPGRADES = (
         "Cura una vida o potencia el daño",
         None,
         _house_special,
+        rarity=UpgradeRarity.LEGENDARY,
     ),
 )
 
@@ -135,8 +162,18 @@ def draft_upgrades(
     session: GameSession,
     rng: random.Random,
 ) -> tuple[Upgrade, ...]:
-    candidates = available_upgrades(session)
+    candidates = list(available_upgrades(session))
     if not candidates:
         raise RuntimeError("No upgrades are available for this reward.")
     count = min(3, len(candidates))
-    return tuple(rng.sample(candidates, count))
+    drafted: list[Upgrade] = []
+    for _ in range(count):
+        total_weight = sum(RARITY_WEIGHTS[upgrade.rarity] for upgrade in candidates)
+        ticket = rng.random() * total_weight
+        for upgrade in candidates:
+            ticket -= RARITY_WEIGHTS[upgrade.rarity]
+            if ticket < 0:
+                drafted.append(upgrade)
+                candidates.remove(upgrade)
+                break
+    return tuple(drafted)

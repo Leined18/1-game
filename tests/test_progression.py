@@ -17,7 +17,7 @@ class ExperienceProgressionTests(unittest.TestCase):
 
         self.assertEqual(progress.level, 1)
         self.assertEqual(progress.experience, 6)
-        self.assertEqual(progress.experience_to_next, 7)
+        self.assertEqual(progress.experience_to_next, 8)
         self.assertEqual(progress.levels_gained, 0)
 
     def test_multiple_thresholds_are_applied_in_order(self) -> None:
@@ -29,8 +29,8 @@ class ExperienceProgressionTests(unittest.TestCase):
         )
 
         self.assertEqual(progress.level, 3)
-        self.assertEqual(progress.experience, 9)
-        self.assertEqual(progress.experience_to_next, 15)
+        self.assertEqual(progress.experience, 6)
+        self.assertEqual(progress.experience_to_next, 18)
         self.assertEqual(progress.levels_gained, 2)
 
 

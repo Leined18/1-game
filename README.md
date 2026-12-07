@@ -19,23 +19,30 @@ editor es desconocido. Descárgalo solo desde la página oficial del proyecto.
 - **Versus local:** combate de dos jugadores, cada uno con su lado de la arena y
   tres vidas.
 
-En PvE empiezas en la nave: despeja cuatro habitaciones y elige qué puerta abrir.
-La ruta de combate tiene más enemigos; la bóveda ofrece un tesoro que cura o
-potencia la build. Después despega una travesía espacial con formaciones más
-pequeñas, pero más resistentes, y tramos progresivos. La nave está invadida por
-masas saltarinas, chiles cohete, cebollas ninja y batidores locos; en el espacio
-aparecen tortillas blindadas y manchas de salsa brava. El contacto ya no elimina
-enemigos resistentes de un golpe y la tripulación recibe un breve periodo de
-invulnerabilidad tras recibir daño.
+En PvE empiezas en la nave: despeja cuatro habitaciones y elige una de tres
+puertas visibles: izquierda, derecha o frente. Cada selección ofrece tres
+destinos aleatorios distintos entre combate, jefe, mejora aleatoria, elección
+entre tres mejoras o tesoro. La ruta de combate añade un enemigo; el jefe es más
+duro y recompensa con más XP y puntos; los suministros evitan el combate, pero
+no dan XP. Acércate a una puerta para abrirla y entrar. Después despega una
+travesía espacial con formaciones más pequeñas, resistentes y progresivas.
+
+La cocina espacial está invadida por masas saltarinas, chiles cohete, cebollas
+ninja, batidores locos, frijoles cañón, queso burbujeante y limones eléctricos.
+Algunos enemigos disparan proyectiles que puedes esquivar; cada tipo tiene su
+propio ritmo de ataque. El Mole Titán aguarda en las salas de jefe. Los enemigos
+se fortalecen y aparecen nuevos tipos conforme avanza la partida; el contacto y
+los proyectiles permiten un breve periodo de invulnerabilidad tras recibir daño.
 
 Los enemigos dejan chispas de experiencia: recógelas para subir de nivel y
-elegir una carta de mejora aleatoria. La experiencia necesaria crece más
-gradualmente y las recompensas de habitación llegan cada dos salas para que las
-habilidades aparezcan con menos frecuencia. Las mejoras crean builds distintas y
-algunas se combinan en sinergias; cada tercera oleada incluye un enemigo élite. La
-**Salsa infernal** ofrece más daño y cadencia a cambio de una vida. El disparo
-apunta automáticamente al enemigo más cercano, así puedes concentrarte en moverte
-y recoger experiencia.
+elegir una mejora. La XP necesaria aumenta en cada nivel y los enemigos
+resistentes dejan algo menos de experiencia, así las habilidades llegan más
+despacio. Las mejoras tienen cuatro rarezas, con colores propios: **rara** azul,
+**épica** morada, **legendaria** dorada y **mítica** roja. Las cartas raras son
+más comunes que las míticas. Algunas mejoras se combinan en sinergias; cada
+tercera oleada incluye un élite. La **Salsa infernal** ofrece más daño y cadencia
+a cambio de una vida. Tu disparo apunta automáticamente al enemigo más cercano
+cuando te detienes; muévete para esquivar y recoger experiencia.
 
 Cada partida muestra su semilla. Al usar la misma semilla se repiten la generación
 de oleadas y las ofertas de mejoras, lo que permite compartir desafíos y comparar
@@ -56,10 +63,11 @@ izquierda/derecha en el menú; su bonificación solo afecta a Solo y Cooperativo
 
 Controles:
 
-- PvE, jugador 1: **WASD** para moverse; disparo automático.
-- PvE cooperativo, jugador 2: **flechas** para moverse; disparo automático.
-- Tras despejar una habitación: **camina con WASD o flechas hasta la puerta**
-  izquierda o derecha; en un tesoro, **Enter** para continuar.
+- PvE, jugador 1: **WASD** para moverse/esquivar; quédate quieto para disparar.
+- PvE cooperativo, jugador 2: **flechas** para moverse/esquivar; quieto dispara.
+- Tras despejar una habitación: **camina con WASD o flechas hasta una puerta**
+  izquierda, derecha o frente; se abre automáticamente. En un tesoro, **Enter**
+  para continuar.
 - Versus: jugador 1 usa **WASD + R** y jugador 2 **flechas + P**.
 - Menú: **clic**, **flechas** o **W/S** para el modo; **A/D** o flechas
   izquierda/derecha para la receta; **Enter** para jugar y **Esc** para salir.

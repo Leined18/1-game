@@ -112,6 +112,9 @@ def _draw_room_feature(surface: pygame.Surface, room: RoomTheme) -> None:
         "cargo": _draw_cargo,
         "medbay": _draw_medbay,
         "vault": _draw_vault,
+        "boss": _draw_boss_room,
+        "ability": _draw_ability_lab,
+        "draft": _draw_tactical_room,
     }
     feature = features.get(room.key)
     if feature is not None:
@@ -213,6 +216,56 @@ def _draw_vault(surface: pygame.Surface, accent: tuple[int, int, int]) -> None:
         pygame.draw.rect(surface, (91, 60, 35), pygame.Rect(locker.x + 13, locker.y + 15, 156, 17), border_radius=7)
         pygame.draw.circle(surface, (255, 225, 150), locker.center, 13, 3)
         pygame.draw.line(surface, accent, (locker.left + 18, locker.bottom - 22), (locker.right - 18, locker.bottom - 22), 3)
+
+
+def _draw_boss_room(surface: pygame.Surface, accent: tuple[int, int, int]) -> None:
+    width, _ = surface.get_size()
+    altar = pygame.Rect(width // 2 - 150, 265, 300, 112)
+    pygame.draw.ellipse(surface, (27, 16, 24), altar)
+    pygame.draw.ellipse(surface, accent, altar, 5)
+    pygame.draw.ellipse(surface, (110, 50, 45), pygame.Rect(altar.x + 52, altar.y + 16, 196, 74))
+    pygame.draw.ellipse(surface, (191, 91, 61), pygame.Rect(altar.x + 82, altar.y + 30, 136, 45), 3)
+    for side in (-1, 1):
+        torch = (width // 2 + side * 235, 285)
+        pygame.draw.circle(surface, (255, 164, 83), torch, 16)
+        pygame.draw.circle(surface, accent, torch, 28, 3)
+
+
+def _draw_ability_lab(surface: pygame.Surface, accent: tuple[int, int, int]) -> None:
+    width, _ = surface.get_size()
+    center = (width // 2, 302)
+    pygame.draw.circle(surface, (12, 24, 39), center, 92)
+    pygame.draw.circle(surface, accent, center, 76, 4)
+    pygame.draw.circle(surface, (170, 224, 255), center, 50, 2)
+    for index in range(6):
+        angle = index * 60
+        point = pygame.Vector2(center) + pygame.Vector2(0, -62).rotate(angle)
+        pygame.draw.circle(surface, accent, (round(point.x), round(point.y)), 7)
+    pygame.draw.circle(surface, (255, 232, 164), center, 18)
+
+
+def _draw_tactical_room(surface: pygame.Surface, accent: tuple[int, int, int]) -> None:
+    width, _ = surface.get_size()
+    for index, offset in enumerate((-180, 0, 180)):
+        card = pygame.Rect(width // 2 + offset - 54, 248, 108, 146)
+        pygame.draw.rect(surface, (17, 22, 38), card, border_radius=12)
+        pygame.draw.rect(surface, accent, card, 3, border_radius=12)
+        pygame.draw.circle(surface, accent, (card.centerx, card.y + 42), 18, 3)
+        pygame.draw.line(
+            surface,
+            (205, 198, 226),
+            (card.x + 20, card.y + 84),
+            (card.right - 20, card.y + 84),
+            3,
+        )
+        pygame.draw.line(
+            surface,
+            (112, 103, 140),
+            (card.x + 25, card.y + 103),
+            (card.right - 25, card.y + 103),
+            2,
+        )
+        draw_text(surface, str(index + 1), (card.centerx, card.bottom - 17), 15, accent, center=True)
 
 
 def _draw_route_map(surface: pygame.Surface, rooms_completed: int, rooms_total: int) -> None:
