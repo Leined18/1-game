@@ -53,3 +53,25 @@ python -m unittest discover -s tests
 
 Las versiones publicadas como etiquetas `v*` generan automáticamente un
 ejecutable de Windows en GitHub Actions.
+
+### Firma digital de Windows
+
+El flujo de publicación firma el ejecutable con Authenticode antes de crear la
+release. Para activarlo, el propietario del repositorio debe obtener un
+certificado de firma de código confiable que incluya una clave privada
+exportable y guardarlo como PFX. Añade estos secretos en
+**Settings → Secrets and variables → Actions**:
+
+- `WINDOWS_CERTIFICATE_BASE64`: el PFX codificado en Base64.
+- `WINDOWS_CERTIFICATE_PASSWORD`: la contraseña del PFX.
+
+En PowerShell, copia el PFX en Base64 al portapapeles con:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes(".\publisher.pfx")) | Set-Clipboard
+```
+
+No subas el PFX ni su contraseña al repositorio. El flujo falla explícitamente
+si faltan los secretos o no puede verificar la firma. La firma identifica al
+editor, pero SmartScreen todavía puede mostrar avisos mientras el archivo
+construye reputación.
